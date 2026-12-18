@@ -124,7 +124,7 @@ async function launch() {
     if (!page) await sleep(250);
   }
   page.setDefaultTimeout(6000);
-  page.on('pageerror', e => problems.push(`page: ${e.stack ?? e.message}`));
+  page.on('pageerror', e => problems.push(`page: ${e.stack || e.message || `${e.name}: ${String(e)} ${JSON.stringify(e)}`}`));
   page.on('console', m => m.type() === 'error' && !benign(m.text()) && problems.push(`console: ${m.text()}`));
   await page.waitForFunction(() => window.app?.workspace?.layoutReady, null, { timeout: 30_000 });
   await page.setViewportSize(VIEWPORT);
