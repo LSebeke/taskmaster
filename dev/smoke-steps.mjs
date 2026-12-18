@@ -250,6 +250,7 @@ export function smokeSteps(w) {
       'plugin reload keeps state',
       async () => {
         const before = w.state();
+        const colours = await w.coloursNow();
         await w.reloadPlugin();
         await w.sleep(800);
         await w.command('taskmaster:open');
@@ -258,7 +259,11 @@ export function smokeSteps(w) {
         for (const x of ['Alpha', 'Design', 'Gadget', 'Maintenance']) assert(t.includes(x), `${x} missing from ${t}`);
         await w.settle();
         assert.deepEqual(w.state(), before);
-        await w.assertColours();
+        // Bar lengths follow the calendar (weekends, today's weekday), so no fixed pixel count here:
+        // each project hue drawn before the reload is drawn after it.
+        const after = await w.coloursNow();
+        assert(after.cssVarSet, `stylesheet not applied after reload: ${JSON.stringify(after)}`);
+        assert(colours.found.every((n, i) => !n || after.found[i] >= n / 2), `project colours lost in the reload: ${JSON.stringify({ before: colours.found, after: after.found })}`);
       },
     ],
     [

@@ -257,10 +257,15 @@ const canvasColours = () =>
     return { hues, found: hues.map(h => seen[h] ?? 0), corner: [...data.slice(0, 3)], surface: [r, g, b], cssVarSet: !!hues[0] };
   });
 
-async function assertColours() {
+/** The canvas colours once it has drawn. */
+async function coloursNow() {
   await page.waitForFunction(() => !!document.querySelector('.tm-canvas'));
   await sleep(200);
-  const c = await canvasColours();
+  return canvasColours();
+}
+
+async function assertColours() {
+  const c = await coloursNow();
   assert(c.cssVarSet, `stylesheet not applied: ${JSON.stringify(c)}`);
   assert(c.found.filter(n => n > 50).length >= 3, `project colours missing from the canvas: ${JSON.stringify(c)}`);
   const near = c.corner.every((v, i) => Math.abs(v - c.surface[i]) < 24);
@@ -269,7 +274,7 @@ async function assertColours() {
 
 // --- Run ---
 
-const world = { sleep, inDays, TODAY, read, has, notes, state, settle, row, rail, status, rowTitles, command, select, clearUi, reloadPlugin, shoot, shotPath, barPoint, dragRow, addVia, assertColours, setTheme, launch, quit, vaultPath, get page() { return page; }, problems };
+const world = { sleep, inDays, TODAY, read, has, notes, state, settle, row, rail, status, rowTitles, command, select, clearUi, reloadPlugin, shoot, shotPath, barPoint, dragRow, addVia, coloursNow, assertColours, setTheme, launch, quit, vaultPath, get page() { return page; }, problems };
 
 const steps = [];
 const step = (name, fn) => steps.push({ name, fn });
