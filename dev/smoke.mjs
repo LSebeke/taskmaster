@@ -124,7 +124,7 @@ async function launch() {
     if (!page) await sleep(250);
   }
   page.setDefaultTimeout(6000);
-  page.on('pageerror', e => problems.push(`page: ${e.stack ?? e.message}`));
+  page.on('pageerror', e => !benignPage(e) && problems.push(`page: ${e.stack || e.message || `${e.name}: ${String(e)} ${JSON.stringify(e)}`}`));
   page.on('console', m => m.type() === 'error' && !benign(m.text()) && problems.push(`console: ${m.text()}`));
   await page.waitForFunction(() => window.app?.workspace?.layoutReady, null, { timeout: 30_000 });
   await page.setViewportSize(VIEWPORT);
@@ -141,6 +141,11 @@ async function launch() {
 
 /** Obsidian's own chatter in a sandbox with no network or GPU, none of it ours. */
 const benign = text => /net::ERR|Failed to load resource|WebGL|GPU|Autofill/.test(text);
+/**
+ * Obsidian 1.13.7's Electron throws a bare "illegal access" (no stack, so none of our code on it) at
+ * startup on the GitHub runner since 2026-12; not locally, not on 1.15. Anything with a stack still fails.
+ */
+const benignPage = e => !e.stack && e.message === 'illegal access';
 
 async function quit() {
   const running = child;
